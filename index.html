@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MouseBench 公开排行</title>
+<style>
+  :root { color-scheme: light; --ink: #1c1915; --muted: #5c564c; --line: #d9d1c5; --paper: #f6f1e8; --card: #fffdf8; --mark: #8c3a2f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, "Songti SC", serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 20px 72px; }
+  h1 { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 36px 0 12px; }
+  p, li { color: var(--ink); }
+  .lede { color: var(--muted); max-width: 42em; }
+  .rule { border: 1px solid var(--line); background: var(--card); padding: 14px 16px; margin: 20px 0; }
+  .rule strong { color: var(--mark); }
+  .group { background: var(--card); border: 1px solid var(--line); margin: 0 0 16px; padding: 16px 16px 8px; }
+  .group h3 { margin: 0 0 8px; font-size: 18px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-family: "Avenir Next", "PingFang SC", sans-serif; font-size: 14px; }
+  .badge { display: inline-block; border: 1px solid var(--mark); color: var(--mark); padding: 0 6px; font-family: "Avenir Next", "PingFang SC", sans-serif; font-size: 12px; letter-spacing: 0.04em; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-family: "Avenir Next", "PingFang SC", sans-serif; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  .empty { color: var(--muted); }
+  footer { margin-top: 28px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>MouseBench 公开排行</h1>
+  <p class="lede">只公布成绩卡。没有鼠标轨迹，没有密钥。读榜不需要登录。</p>
+  <div class="rule">
+    <p>放在一起比的条件是口径、采集端、连接、型号、标称回报率都相同。每组写出样本数和中位分。<strong>少于 3 条不排名</strong>，只列出成绩。</p>
+    <p>有线和 2.4G 不在同一组。蓝牙单独成组。测到的 Hz 可以看见，不拿来把更高回报率排得更前。标称 DPI 只显示，不参与分组。</p>
+  </div>
+
+  <h2>真实成绩</h2>
+  <div id="real"><p class="empty">目前没有真实鼠标成绩。</p></div>
+
+  <h2>示例</h2>
+  <p>下面这些标明示例。示例不是真实鼠标，不进入真实排行，也不写名次。</p>
+  <div id="examples"></div>
+
+  <footer>口径 mb-2。同一记录编号只留一条。本页不会因为有人在软件里点了提交就自动多出一条。</footer>
+</main>
+<script id="embedded-scores" type="application/json">
+[
+  {"id":"example-wired-1000-a","formula":"mb-2","capture":"Windows Raw Input","connection":"有线","model":"示例鼠标甲","nominalHertz":1000,"nominalDPI":1600,"total":10000,"subscores":{"间隔稳定":10000,"有线长间隔":10000,"规格符合":10000},"measuredHertz":1000.2,"wiredLongGapCount":0,"longGapLargeMoveCount":0,"durationSeconds":8.4,"version":"2.0.0","example":true},
+  {"id":"example-wired-1000-b","formula":"mb-2","capture":"Windows Raw Input","connection":"有线","model":"示例鼠标甲","nominalHertz":1000,"nominalDPI":1600,"total":8500,"subscores":{"间隔稳定":10000,"有线长间隔":5000,"规格符合":10000},"measuredHertz":999.4,"wiredLongGapCount":1,"longGapLargeMoveCount":0,"durationSeconds":8.1,"version":"2.0.0","example":true},
+  {"id":"example-radio-8000-a","formula":"mb-2","capture":"macOS IOHID","connection":"2.4G","model":"示例鼠标乙","nominalHertz":8000,"nominalDPI":800,"total":7500,"subscores":{"长间隔后大位移":5000,"间隔稳定":10000,"规格符合":10000},"measuredHertz":8002,"wiredLongGapCount":0,"longGapLargeMoveCount":1,"durationSeconds":12,"version":"2.0.0","example":true},
+  {"id":"example-radio-8000-b","formula":"mb-2","capture":"macOS IOHID","connection":"2.4G","model":"示例鼠标乙","nominalHertz":8000,"nominalDPI":800,"total":10000,"subscores":{"长间隔后大位移":10000,"间隔稳定":10000,"规格符合":10000},"measuredHertz":7998,"wiredLongGapCount":0,"longGapLargeMoveCount":0,"durationSeconds":11.2,"version":"2.0.0","example":true}
+]
+</script>
+<script>
+(function () {
+  function median(values) {
+    var sorted = values.slice().sort(function (a, b) { return a - b; });
+    var count = sorted.length;
+    if (!count) return null;
+    if (count % 2 === 1) return sorted[(count - 1) / 2];
+    return (sorted[count / 2 - 1] + sorted[count / 2]) / 2;
+  }
+  function text(value) {
+    return String(value == null ? "" : value);
+  }
+  function dedupe(cards) {
+    var order = [];
+    var byID = {};
+    cards.forEach(function (card) {
+      if (!card || !card.id) return;
+      if (!Object.prototype.hasOwnProperty.call(byID, card.id)) order.push(card.id);
+      byID[card.id] = card;
+    });
+    return order.map(function (id) { return byID[id]; });
+  }
+  function groupsOf(cards) {
+    var buckets = {};
+    var keys = [];
+    cards.forEach(function (card) {
+      var key = [card.formula, card.capture, card.connection, card.model, card.nominalHertz == null ? "" : card.nominalHertz].join("|");
+      if (!buckets[key]) {
+        buckets[key] = [];
+        keys.push(key);
+      }
+      buckets[key].push(card);
+    });
+    return keys.map(function (key) {
+      var cardsInGroup = buckets[key];
+      var sample = cardsInGroup[0];
+      var totals = cardsInGroup.map(function (card) { return card.total; });
+      return {
+        formula: sample.formula,
+        capture: sample.capture,
+        connection: sample.connection,
+        model: sample.model,
+        nominalHertz: sample.nominalHertz,
+        sampleCount: cardsInGroup.length,
+        median: median(totals),
+        ranked: cardsInGroup.length >= 3,
+        cards: cardsInGroup.slice().sort(function (a, b) { return b.total - a.total; })
+      };
+    }).sort(function (a, b) {
+      return [a.capture, a.connection, a.model, text(a.nominalHertz)].join("\u0001")
+        .localeCompare([b.capture, b.connection, b.model, text(b.nominalHertz)].join("\u0001"));
+    });
+  }
+  function formatMedian(value) {
+    if (value == null) return "—";
+    if (Math.abs(value - Math.round(value)) < 1e-9) return String(Math.round(value));
+    return String(value);
+  }
+  function penalty(card) {
+    if (card.connection === "有线") return "有线长间隔 " + text(card.wiredLongGapCount) + " 次";
+    return "长间隔后大位移 " + text(card.longGapLargeMoveCount) + " 次";
+  }
+  function renderGroup(group, example) {
+    var section = document.createElement("section");
+    section.className = "group";
+    var title = document.createElement("h3");
+    title.textContent = group.model + " · " + group.connection + " · 标称 " + text(group.nominalHertz) + " Hz";
+    section.appendChild(title);
+    if (example) {
+      var badge = document.createElement("p");
+      badge.innerHTML = "<span class=\"badge\">示例</span> 不是真实鼠标，不进入真实排行。";
+      section.appendChild(badge);
+    }
+    var meta = document.createElement("p");
+    meta.className = "meta";
+    meta.textContent = "口径 " + group.formula + " · 采集端 " + group.capture + " · 样本数 " + group.sampleCount + " · 中位分 " + formatMedian(group.median);
+    section.appendChild(meta);
+    var rule = document.createElement("p");
+    if (!group.ranked) rule.textContent = "少于 3 条，不写名次。";
+    else rule.textContent = "样本数已满 3 条，按总分写名次。";
+    section.appendChild(rule);
+    var table = document.createElement("table");
+    var head = document.createElement("tr");
+    var columns = group.ranked ? ["名次", "总分", "测到 Hz", "计数", "有效时长", "标称 DPI", "版本", "记录编号"] : ["总分", "测到 Hz", "计数", "有效时长", "标称 DPI", "版本", "记录编号"];
+    columns.forEach(function (name) {
+      var cell = document.createElement("th");
+      cell.textContent = name;
+      head.appendChild(cell);
+    });
+    table.appendChild(head);
+    group.cards.forEach(function (card, index) {
+      var row = document.createElement("tr");
+      var values = [];
+      if (group.ranked) values.push(String(index + 1));
+      values.push(text(card.total), text(card.measuredHertz), penalty(card), text(card.durationSeconds) + " 秒", card.nominalDPI == null ? "未填" : text(card.nominalDPI), text(card.version), text(card.id));
+      values.forEach(function (value) {
+        var cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+      table.appendChild(row);
+    });
+    section.appendChild(table);
+    return section;
+  }
+  function render(cards) {
+    var usable = dedupe(cards).filter(function (card) { return card.formula === "mb-2"; });
+    var real = groupsOf(usable.filter(function (card) { return !card.example; }));
+    var examples = groupsOf(usable.filter(function (card) { return card.example; }));
+    var realRoot = document.getElementById("real");
+    var exampleRoot = document.getElementById("examples");
+    realRoot.textContent = "";
+    exampleRoot.textContent = "";
+    if (!real.length) {
+      var empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "目前没有真实鼠标成绩。";
+      realRoot.appendChild(empty);
+    } else {
+      real.forEach(function (group) { realRoot.appendChild(renderGroup(group, false)); });
+    }
+    examples.forEach(function (group) { exampleRoot.appendChild(renderGroup(group, true)); });
+  }
+  var embedded = JSON.parse(document.getElementById("embedded-scores").textContent);
+  render(embedded);
+  fetch("scores.json", { cache: "no-store" }).then(function (response) {
+    if (!response.ok) return null;
+    return response.json();
+  }).then(function (data) {
+    if (!data) return;
+    render(Array.isArray(data) ? data : (data.cards || []));
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
