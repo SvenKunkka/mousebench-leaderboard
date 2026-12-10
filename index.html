@@ -142,10 +142,20 @@
       head.appendChild(cell);
     });
     table.appendChild(head);
+    var ranks = [];
+    if (group.ranked) {
+      var currentRank = 1;
+      for (var i = 0; i < group.cards.length; i++) {
+        if (i > 0 && group.cards[i].total < group.cards[i - 1].total) {
+          currentRank = i + 1;
+        }
+        ranks.push(currentRank);
+      }
+    }
     group.cards.forEach(function (card, index) {
       var row = document.createElement("tr");
       var values = [];
-      if (group.ranked) values.push(String(index + 1));
+      if (group.ranked) values.push(String(ranks[index]));
       values.push(text(card.total), text(card.measuredHertz), penalty(card), text(card.durationSeconds) + " 秒", card.nominalDPI == null ? "未填" : text(card.nominalDPI), text(card.version), text(card.id));
       values.forEach(function (value) {
         var cell = document.createElement("td");
